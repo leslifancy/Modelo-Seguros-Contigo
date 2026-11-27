@@ -1,10 +1,11 @@
 # PRIORI V9.14 OCTUBRE 2026 | Escenario 2 sobre la vigencia ANUAL (27/11/2026).
-# V9.14: la prima no devengada de S2 se mide sobre la prima anual del anio de poliza
-#   (la misma base de la comision), proporcional al tiempo que faltaba hasta el
-#   aniversario: si el cliente se retira a un mes del fin, S2 = 1/12 de la prima anual
-#   * tasa de prima * factor. V9.13 media la cobertura de cada cuota mensual y casi
-#   todo quedaba devengado (S2 cerca de cero). Nuevo desglose de S2 - S1 en el PyG:
-#   DIF_RECUP_S2_S1_POR_AHORRO y DIF_RECUP_S2_S1_POR_PRIMA_DEVENGADA.
+# V9.14: S2 recupera la comision de la PRIMA NO DEVENGADA y del AHORRO NO DEVENGADO del
+#   anio de poliza cancelado: misma prima anual, mismo ahorro anual, mismas tasas y mismo
+#   factor que S1, proporcional al tiempo que faltaba hasta el aniversario. Si el cliente
+#   se retira a un mes del fin, S2 = 1/12 de la comision del anio * factor. S1 no cambia.
+#   V9.13 media la cobertura de cada cuota mensual y casi todo quedaba devengado.
+#   Desglose de S2 - S1 en el PyG: DIF_RECUP_S2_S1_POR_PRIMA_DEVENGADA y
+#   DIF_RECUP_S2_S1_POR_AHORRO_DEVENGADO.
 # PRIORI V9.13 OCTUBRE 2026 | V9.12 OCT + Escenario 2 de recuperacion Broker (27/11/2026).
 # V9.13: SOLO cambia BROKER_COMMISSION_RECOVERY_S2. Antes era una copia de S1 (y un
 #   stopifnot exigia S1 == S2), por eso el HTML mostraba la misma recuperacion y el mismo BOP.
@@ -3180,24 +3181,24 @@ CANCELACIONES_RECUPERACION <- CANCELACIONES_BASE_BROKER_V8148 %>%
   )
 
 # =====================================================================
-# V9.14 | ESCENARIO 2: RECUPERACION BROKER SOBRE PRIMA NO DEVENGADA.
+# V9.14 | ESCENARIO 2: RECUPERACION BROKER SOBRE PRIMA Y AHORRO NO DEVENGADOS.
 # Solo se calcula BROKER_COMMISSION_RECOVERY_S2. No se modifica S1, ni la
 # comision Broker/CAD, ni GWP/NWP/NEP/RRC, ni el ahorro.
 # Poblacion, anio de cancelacion y factor: identicos a S1 (ADELANTADA, sin
 # anulaciones; anio 1 = 100%, anio 2 = 50%, anio 3+ = 0).
-# Base: la MISMA prima anual sobre la que se pago la comision del anio
-# (PRIMA_RECIBIDA_ANUAL_1 / _2; el ahorro NO entra), por la fraccion de la
-# vigencia anual que faltaba por devengar el dia de la cancelacion:
+# Base: la MISMA prima anual y el MISMO ahorro anual sobre los que se pago la
+# comision del anio (PRIMA_RECIBIDA_ANUAL_1/_2, APORTE_AHORRO_ANUAL_1/_2), por la
+# fraccion de la vigencia anual que faltaba por devengar el dia de la cancelacion:
 #   FRACCION_NO_DEVENGADA = dias desde la cancelacion hasta el aniversario /
 #                           dias del anio de poliza (aniversarios de FIRST_ISSUE_DATE)
-# S2 = factor * tasa de prima del anio * prima anual * FRACCION_NO_DEVENGADA.
-# Ejemplo: prima anual 1.200, tasa 50%, cancela a un mes del aniversario:
-#   S1 = 600 (+ parte de ahorro);  S2 = 1.200 * 1/12 * 50% = 50.
+# S2 = factor * (tasa prima * prima no devengada + tasa ahorro * ahorro no devengado).
+# Ejemplo: prima anual 1.200 (tasa 50%), ahorro anual 600 (tasa 10%), cancela a un
+#   mes del aniversario: S1 = 600 + 60 = 660;  S2 = (1.200*50% + 600*10%) * 1/12 = 55.
 # V9.13 tomaba la cobertura de cada cuota: con cuotas mensuales cada cuota cubre
 # un mes, casi toda la prima ya estaba devengada y S2 salia cerca de cero.
 # Desglose de S2 - S1 (por contrato y en el PyG):
-#   POR_AHORRO           = - parte de S1 que corresponde a la comision de ahorro
-#   POR_PRIMA_DEVENGADA  = S2 - (S1 - parte ahorro)  (prima ya devengada + redondeo)
+#   POR_AHORRO_DEVENGADO = parte ahorro de S2 - parte ahorro de S1
+#   POR_PRIMA_DEVENGADA  = resto (comision de la prima ya devengada + redondeo)
 # =====================================================================
 CANCELACIONES_RECUPERACION <- CANCELACIONES_RECUPERACION %>%
   mutate(
@@ -3215,6 +3216,12 @@ CANCELACIONES_RECUPERACION <- CANCELACIONES_RECUPERACION %>%
     PRIMA_ANUAL_COMISION_S2 = if_else(is.finite(PRIMA_ANUAL_COMISION_S2), PRIMA_ANUAL_COMISION_S2, 0),
     PRIMA_DEVENGADA_ANTES_REVERSO = round(PRIMA_ANUAL_COMISION_S2 * (1 - FRACCION_NO_DEVENGADA), 2),
     PRIMA_NO_DEVENGADA_CANCELACION = round(PRIMA_ANUAL_COMISION_S2 * FRACCION_NO_DEVENGADA, 2),
+    AHORRO_ANUAL_COMISION_S2 = case_when(ANIO_CANCELACION == 1L ~ APORTE_AHORRO_ANUAL_1,
+                                         ANIO_CANCELACION == 2L ~ APORTE_AHORRO_ANUAL_2,
+                                         TRUE ~ 0),
+    AHORRO_ANUAL_COMISION_S2 = if_else(is.finite(AHORRO_ANUAL_COMISION_S2), AHORRO_ANUAL_COMISION_S2, 0),
+    AHORRO_DEVENGADO_ANTES_REVERSO = round(AHORRO_ANUAL_COMISION_S2 * (1 - FRACCION_NO_DEVENGADA), 2),
+    AHORRO_NO_DEVENGADO_CANCELACION = round(AHORRO_ANUAL_COMISION_S2 * FRACCION_NO_DEVENGADA, 2),
     FACTOR_RECUPERACION_S2 = case_when(ANIO_CANCELACION == 1L ~ 1,
                                        ANIO_CANCELACION == 2L ~ 0.5,
                                        TRUE ~ 0),
@@ -3225,16 +3232,22 @@ CANCELACIONES_RECUPERACION <- CANCELACIONES_RECUPERACION %>%
     # Igual que S1 (coalesce de la comision bruta): una tasa ausente no recupera; se audita.
     TASA_PRIMA_RECUPERACION_S2 = if_else(is.finite(TASA_PRIMA_RECUPERACION_S2_ORIGEN),
                                          TASA_PRIMA_RECUPERACION_S2_ORIGEN, 0),
+    TASA_AHORRO_RECUPERACION_S2 = case_when(ANIO_CANCELACION == 1L ~ TASA_AHORRO_CALCULADA_1,
+                                            ANIO_CANCELACION == 2L ~ TASA_AHORRO_CALCULADA_2,
+                                            TRUE ~ 0),
+    TASA_AHORRO_RECUPERACION_S2 = if_else(is.finite(TASA_AHORRO_RECUPERACION_S2),
+                                          TASA_AHORRO_RECUPERACION_S2, 0),
+    # Misma estructura que la comision bruta de S1, sobre lo no devengado.
+    COMISION_NO_DEVENGADA_S2 = PRIMA_NO_DEVENGADA_CANCELACION * TASA_PRIMA_RECUPERACION_S2 +
+      AHORRO_NO_DEVENGADO_CANCELACION * TASA_AHORRO_RECUPERACION_S2,
     BROKER_COMMISSION_RECOVERY_S2 = case_when(
-      ANIO_CANCELACION == 1L ~ round(FACTOR_RECUPERACION_S2 * TASA_PRIMA_RECUPERACION_S2 *
-                                       PRIMA_NO_DEVENGADA_CANCELACION, 2),
-      ANIO_CANCELACION == 2L ~ redondeo_recup_c2_v910(FACTOR_RECUPERACION_S2 * TASA_PRIMA_RECUPERACION_S2 *
-                                                        PRIMA_NO_DEVENGADA_CANCELACION),
+      ANIO_CANCELACION == 1L ~ round(FACTOR_RECUPERACION_S2 * COMISION_NO_DEVENGADA_S2, 2),
+      ANIO_CANCELACION == 2L ~ redondeo_recup_c2_v910(FACTOR_RECUPERACION_S2 * COMISION_NO_DEVENGADA_S2),
       TRUE ~ 0
     ),
     REGLA_RECUPERACION_S2 = case_when(
-      ANIO_CANCELACION == 1L ~ "100_PCT_TASA_PRIMA_1_X_PRIMA_ANUAL_NO_DEVENGADA",
-      ANIO_CANCELACION == 2L ~ "50_PCT_TASA_PRIMA_2_X_PRIMA_ANUAL_NO_DEVENGADA",
+      ANIO_CANCELACION == 1L ~ "100_PCT_COMISION_1_SOBRE_PRIMA_Y_AHORRO_NO_DEVENGADOS",
+      ANIO_CANCELACION == 2L ~ "50_PCT_COMISION_2_SOBRE_PRIMA_Y_AHORRO_NO_DEVENGADOS",
       TRUE ~ "SIN_RECUPERACION_DESDE_ANIO_3"
     ),
     # Desglose de S1 para explicar la diferencia con S2 (no cambia S1).
@@ -3246,9 +3259,16 @@ CANCELACIONES_RECUPERACION <- CANCELACIONES_RECUPERACION %>%
       TRUE ~ 0
     ),
     RECUPERACION_S1_PARTE_PRIMA = BROKER_COMMISSION_RECOVERY_S1 - RECUPERACION_S1_PARTE_AHORRO,
+    RECUPERACION_S2_PARTE_AHORRO = case_when(
+      ANIO_CANCELACION == 1L ~ round(AHORRO_NO_DEVENGADO_CANCELACION * TASA_AHORRO_RECUPERACION_S2, 2),
+      ANIO_CANCELACION == 2L ~ redondeo_recup_c2_v910(0.5 * AHORRO_NO_DEVENGADO_CANCELACION *
+                                                        TASA_AHORRO_RECUPERACION_S2),
+      TRUE ~ 0
+    ),
+    RECUPERACION_S2_PARTE_PRIMA = BROKER_COMMISSION_RECOVERY_S2 - RECUPERACION_S2_PARTE_AHORRO,
     DIF_RECUPERACION_S2_MENOS_S1 = BROKER_COMMISSION_RECOVERY_S2 - BROKER_COMMISSION_RECOVERY_S1,
-    DIF_S2_S1_POR_AHORRO = -RECUPERACION_S1_PARTE_AHORRO,
-    DIF_S2_S1_POR_PRIMA_DEVENGADA = DIF_RECUPERACION_S2_MENOS_S1 - DIF_S2_S1_POR_AHORRO
+    DIF_S2_S1_POR_AHORRO_DEVENGADO = RECUPERACION_S2_PARTE_AHORRO - RECUPERACION_S1_PARTE_AHORRO,
+    DIF_S2_S1_POR_PRIMA_DEVENGADA = DIF_RECUPERACION_S2_MENOS_S1 - DIF_S2_S1_POR_AHORRO_DEVENGADO
   ) %>%
   select(-TASA_PRIMA_RECUPERACION_S2_ORIGEN, -ANIO_POLIZA_S2)
 
@@ -3305,12 +3325,15 @@ PENALIZACIONES_RECUPERACION <- CANCELACIONES_RECUPERACION %>%
          INICIO_ANIO_POLIZA_CANCELADO, FIN_ANIO_POLIZA_CANCELADO,
          DIAS_ANIO_POLIZA, DIAS_NO_DEVENGADOS, FRACCION_NO_DEVENGADA,
          PRIMA_ANUAL_COMISION_S2, PRIMA_DEVENGADA_ANTES_REVERSO,
-         PRIMA_NO_DEVENGADA_CANCELACION, FACTOR_RECUPERACION_S2,
-         TASA_PRIMA_RECUPERACION_S2, SIN_TASA_PRIMA_S2, SIN_PRIMA_ANUAL_S2,
+         PRIMA_NO_DEVENGADA_CANCELACION, AHORRO_ANUAL_COMISION_S2,
+         AHORRO_DEVENGADO_ANTES_REVERSO, AHORRO_NO_DEVENGADO_CANCELACION,
+         FACTOR_RECUPERACION_S2, TASA_PRIMA_RECUPERACION_S2, TASA_AHORRO_RECUPERACION_S2,
+         COMISION_NO_DEVENGADA_S2, SIN_TASA_PRIMA_S2, SIN_PRIMA_ANUAL_S2,
          REGLA_RECUPERACION_S1, REGLA_RECUPERACION_S2,
          BROKER_COMMISSION_RECOVERY_S1, BROKER_COMMISSION_RECOVERY_S2,
          RECUPERACION_S1_PARTE_AHORRO, RECUPERACION_S1_PARTE_PRIMA,
-         DIF_RECUPERACION_S2_MENOS_S1, DIF_S2_S1_POR_AHORRO,
+         RECUPERACION_S2_PARTE_AHORRO, RECUPERACION_S2_PARTE_PRIMA,
+         DIF_RECUPERACION_S2_MENOS_S1, DIF_S2_S1_POR_AHORRO_DEVENGADO,
          DIF_S2_S1_POR_PRIMA_DEVENGADA,
          BROKER_COMMISSION_RECOVERY, PERIOD_DATE)
 
@@ -3320,11 +3343,11 @@ stopifnot(all(CANCELACIONES_RECUPERACION$BROKER_COMMISSION_RECOVERY_S1[
 local({
   x <- CANCELACIONES_RECUPERACION
   anio3 <- which(x$ANIO_CANCELACION >= 3L)
-  esperado <- ifelse(x$ANIO_CANCELACION %in% 1L,
-                     round(1 * x$TASA_PRIMA_RECUPERACION_S2 * x$PRIMA_NO_DEVENGADA_CANCELACION, 2),
+  base_nd <- x$TASA_PRIMA_RECUPERACION_S2 * x$PRIMA_NO_DEVENGADA_CANCELACION +
+    x$TASA_AHORRO_RECUPERACION_S2 * x$AHORRO_NO_DEVENGADO_CANCELACION
+  esperado <- ifelse(x$ANIO_CANCELACION %in% 1L, round(1 * base_nd, 2),
                      ifelse(x$ANIO_CANCELACION %in% 2L,
-                            redondeo_recup_c2_v910(0.5 * x$TASA_PRIMA_RECUPERACION_S2 *
-                                                     x$PRIMA_NO_DEVENGADA_CANCELACION), 0))
+                            redondeo_recup_c2_v910(0.5 * base_nd), 0))
   stopifnot(all(is.finite(x$BROKER_COMMISSION_RECOVERY_S2)),
             all(x$BROKER_COMMISSION_RECOVERY_S2 >= 0),
             all(x$BROKER_COMMISSION_RECOVERY_S2[anio3] == 0),
@@ -3333,7 +3356,8 @@ local({
             all(x$PRIMA_NO_DEVENGADA_CANCELACION >= 0),
             all(abs(x$PRIMA_NO_DEVENGADA_CANCELACION + x$PRIMA_DEVENGADA_ANTES_REVERSO -
                       x$PRIMA_ANUAL_COMISION_S2) < 0.011),
-            all(abs(x$DIF_S2_S1_POR_AHORRO + x$DIF_S2_S1_POR_PRIMA_DEVENGADA -
+            all(x$AHORRO_NO_DEVENGADO_CANCELACION >= 0 | x$AHORRO_ANUAL_COMISION_S2 < 0),
+            all(abs(x$DIF_S2_S1_POR_AHORRO_DEVENGADO + x$DIF_S2_S1_POR_PRIMA_DEVENGADA -
                       x$DIF_RECUPERACION_S2_MENOS_S1) < 1e-8))
 })
 # REGRESION: en anio 2 SIEMPRE se recupera exactamente 50% de C2,
@@ -3425,7 +3449,7 @@ BROKER_CLAWBACK <- PENALIZACIONES_RECUPERACION %>%
   filter(BROKER_COMMISSION_RECOVERY_S1 != 0 | BROKER_COMMISSION_RECOVERY_S2 != 0) %>%
   select(all_of(KEY), PRODUCTO, CANCELLATION_DATE, PERIOD_DATE,
          BROKER_COMMISSION_RECOVERY_S1, BROKER_COMMISSION_RECOVERY_S2,
-         BROKER_COMMISSION_RECOVERY, RECUPERACION_S1_PARTE_AHORRO)
+         BROKER_COMMISSION_RECOVERY, DIF_S2_S1_POR_AHORRO_DEVENGADO)
 
 # Apropiacion de ahorro: conserva la POBLACION V1.1 para no volver a mover
 # el universo que ya conciliaba: cancelaciones no-colaborador hasta el
@@ -3712,7 +3736,7 @@ METRICAS_CLIENTE <- c("GWP", "NWP", "NEP", "SAVINGS", "INTEREST", "TAX", "ADMIN_
                       "MOVIMIENTOS_SINIESTRO", "CUOTA", "ANNUALIZED_PREMIUM", "COMMISSION_1", "COMMISSION_2",
                       "COMMISSION_60", "COMMISSION_40", "COMMISSION_BROKER", "COMMISSION_CAD", "COMMISSION_TOTAL",
                       "BROKER_COMMISSION_RECOVERY_S1", "BROKER_COMMISSION_RECOVERY_S2", "BROKER_COMMISSION_RECOVERY",
-                      "RECUPERACION_S1_PARTE_AHORRO",
+                      "DIF_S2_S1_POR_AHORRO_DEVENGADO",
                       "APROPIACION_AHORRO",
                       "CANCELLATION_COUNT", "CANCELLATION_GWP", "CANCELLATION_NWP")
 # Etiqueta BROKER compatible con el grano del PyG: una sola etiqueta por
@@ -3963,8 +3987,8 @@ PYG_MONTHLY <- BI_MASTER %>% group_by(across(all_of(PYG_KEY))) %>%
     DIF_BOP_ACTUARIAL_S2_S1 = BOP_ACTUARIAL_S2 - BOP_ACTUARIAL_S1,
     DIF_BOP_ACCOUNTING_S2_S1 = BOP_ACCOUNTING_S2 - BOP_ACCOUNTING_S1,
     # V9.14: desglose de la diferencia de recuperacion S2 - S1.
-    DIF_RECUP_S2_S1_POR_AHORRO = -abs(RECUPERACION_S1_PARTE_AHORRO),
-    DIF_RECUP_S2_S1_POR_PRIMA_DEVENGADA = DIF_RECUPERACION_BROKER_S2_S1 - DIF_RECUP_S2_S1_POR_AHORRO
+    DIF_RECUP_S2_S1_POR_AHORRO_DEVENGADO = DIF_S2_S1_POR_AHORRO_DEVENGADO,
+    DIF_RECUP_S2_S1_POR_PRIMA_DEVENGADA = DIF_RECUPERACION_BROKER_S2_S1 - DIF_RECUP_S2_S1_POR_AHORRO_DEVENGADO
   ) %>%
   filter(PERIOD_DATE >= floor_date(REPORT_START_DATE, "month"),
          PERIOD_DATE <= floor_date(CUTOFF_DATE, "month")) %>%
@@ -4266,7 +4290,7 @@ COMISIONES_BASE_REVISAR <- PRIMERA_EMISION %>%
 FLOW_COLUMNS <- c(
   "RECUPERACION_BROKER_CARTERA_S1","DIF_RECUPERACION_BROKER_S1",
   "DIF_RECUPERACION_BROKER_S2_S1","DIF_BOP_ACTUARIAL_S2_S1","DIF_BOP_ACCOUNTING_S2_S1",
-  "DIF_RECUP_S2_S1_POR_AHORRO","DIF_RECUP_S2_S1_POR_PRIMA_DEVENGADA",
+  "DIF_RECUP_S2_S1_POR_AHORRO_DEVENGADO","DIF_RECUP_S2_S1_POR_PRIMA_DEVENGADA",
   METRICAS_CLIENTE,
   "NWP_RECOVERY", "COMMISSION_RECOVERY", "COMMISSION_RECOVERY_S1", "COMMISSION_RECOVERY_S2",
   "BROKER_COMMISSION_RECOVERY_S1", "BROKER_COMMISSION_RECOVERY_S2",
@@ -5627,7 +5651,7 @@ PRIMERA_EMISION <- PRIMERA_EMISION %>%
 COLUMNAS_PYG_HTML <- c(
   "RECUPERACION_BROKER_CARTERA_S1","DIF_RECUPERACION_BROKER_S1",
   "DIF_RECUPERACION_BROKER_S2_S1","DIF_BOP_ACTUARIAL_S2_S1","DIF_BOP_ACCOUNTING_S2_S1",
-  "DIF_RECUP_S2_S1_POR_AHORRO","DIF_RECUP_S2_S1_POR_PRIMA_DEVENGADA",
+  "DIF_RECUP_S2_S1_POR_AHORRO_DEVENGADO","DIF_RECUP_S2_S1_POR_PRIMA_DEVENGADA",
   "BRANCH", "POLICY_NUMBER", "PRODUCT", "BROKER",
   "COD_RAMO", "COD_SUCURSAL", "PERIOD_YEAR", "PERIOD_MONTH",
   "CLAIM_OCCURRED",
@@ -5958,10 +5982,11 @@ HOJAS_HTML$RECUP_S2_PRIMA_NO_DEVENG <- as.data.frame(PENALIZACIONES_RECUPERACION
          INICIO_ANIO_POLIZA_CANCELADO, FIN_ANIO_POLIZA_CANCELADO, DIAS_ANIO_POLIZA,
          DIAS_NO_DEVENGADOS, FRACCION_NO_DEVENGADA, PRIMA_ANUAL_COMISION_S2,
          PRIMA_DEVENGADA_ANTES_REVERSO, PRIMA_NO_DEVENGADA_CANCELACION,
-         TASA_PRIMA_RECUPERACION_S2, FACTOR_RECUPERACION_S2,
+         AHORRO_ANUAL_COMISION_S2, AHORRO_DEVENGADO_ANTES_REVERSO, AHORRO_NO_DEVENGADO_CANCELACION,
+         TASA_PRIMA_RECUPERACION_S2, TASA_AHORRO_RECUPERACION_S2, FACTOR_RECUPERACION_S2,
          BROKER_COMMISSION_RECOVERY_S1, RECUPERACION_S1_PARTE_PRIMA, RECUPERACION_S1_PARTE_AHORRO,
-         BROKER_COMMISSION_RECOVERY_S2, DIF_RECUPERACION_S2_MENOS_S1,
-         DIF_S2_S1_POR_PRIMA_DEVENGADA, DIF_S2_S1_POR_AHORRO))
+         BROKER_COMMISSION_RECOVERY_S2, RECUPERACION_S2_PARTE_PRIMA, RECUPERACION_S2_PARTE_AHORRO,
+         DIF_RECUPERACION_S2_MENOS_S1, DIF_S2_S1_POR_PRIMA_DEVENGADA, DIF_S2_S1_POR_AHORRO_DEVENGADO))
 HOJAS_HTML$PRIMA_CONTRASTE_FUENTES <- as.data.frame(CONTROL_PRIMA_FUENTES_V9)
 HOJAS_HTML$CRUCE_AHORRO <- as.data.frame(AHORRO_CRUCES)
 HOJAS_HTML$CONTROL_CONCILIACION <- as.data.frame(CONTROL_CONCILIACION_V9)
