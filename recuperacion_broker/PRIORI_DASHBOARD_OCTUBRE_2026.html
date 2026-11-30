@@ -142,7 +142,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
   <div id="qualityNote" class="validation-note" role="status"></div>
   <div class="section-band"><div><h2>Estado de resultados</h2><p>Estructura financiera con lectura actuarial y contable. Las dos vistas se comparan, pero nunca se suman entre sí.</p></div><span class="section-tag">PYG</span></div>
-  <div class="tabs"><button class="tab-btn active" data-tab="YTD_ANNUAL">YTD por año</button><button class="tab-btn" data-tab="MTD">MTD por mes</button><button class="tab-btn" data-tab="YTD_MONTHLY">YTD mensual acumulado</button><button class="tab-btn hidden" data-tab="DIFF">Diferencia con contabilidad y cartera</button></div>
+  <div class="tabs"><button class="tab-btn active" data-tab="YTD_ANNUAL">YTD por año</button><button class="tab-btn" data-tab="MTD">MTD por mes</button><button class="tab-btn" data-tab="YTD_MONTHLY">YTD mensual acumulado</button><button class="tab-btn" data-tab="DIFF">Diferencia con contabilidad y cartera</button></div>
   <div class="scenario-switch-wrap">
     <div class="scenario-copy"><b>Escenario de recuperación Broker</b><span id="scenarioDescription">Escenario 1 · Recuperación actual sobre la base anualizada inicial.</span></div>
     <div id="scenarioTabs" class="scenario-tabs">
@@ -160,7 +160,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <div id="mtdMatrix" class="table-scroll"></div>
   </section>
   <section id="tabDiff" class="panel tab-panel hidden">
-    <div class="panel-head"><div class="panel-title"><h3>Diferencia con contabilidad y cartera · Escenario 2</h3><p>Comisiones actuariales frente a contabilidad, recuperación del Escenario 2 frente a cartera y Escenario 2 frente a Escenario 1, por año al corte seleccionado.</p></div></div>
+    <div class="panel-head"><div class="panel-title"><h3 id="diffTitle">Diferencia con contabilidad y cartera</h3><p id="diffSubtitle">Comisiones actuariales frente a contabilidad y recuperación actuarial frente a cartera, por año al corte seleccionado.</p></div></div>
     <div id="diffMatrix" class="table-scroll"></div>
   </section>
   <section id="tabYtdMonthly" class="panel tab-panel hidden">
@@ -270,34 +270,34 @@ const $=id=>document.getElementById(id);
 const MONTHS=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const MONTHS_S=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 const COLORS={navy:'#001E62',blue:'#003DA5',blue2:'#1768C0',cyan:'#00A3E0',sky:'#7BC3EA',slate:'#6B7A90',green:'#2D8C78',red:'#B54747'};
-const FLOW=["DIF_RECUPERACION_CARTERA_S2","DIF_COMISION_BROKER_CONTABLE_ACTUARIAL","DIF_COMISION_CAD_CONTABLE_ACTUARIAL","DIF_RECUP_S2_S1_POR_AHORRO_DEVENGADO","DIF_RECUP_S2_S1_POR_PRIMA_DEVENGADA","DIF_RECUPERACION_BROKER_S2_S1","DIF_BOP_ACTUARIAL_S2_S1","DIF_BOP_ACCOUNTING_S2_S1","GWP","NWP","NEP","SAVINGS","INTEREST","TAX","NET_SAVINGS","SAVINGS_RELEASE","COMMISSION_BROKER","COMMISSION_TOTAL","COMMISSION_BROKER_ACTUARIAL","COMMISSION_BROKER_ACTUARIAL_S1","COMMISSION_BROKER_ACTUARIAL_S2","COMMISSION_BROKER_ACCOUNTING","RECUPERACION_BROKER_CARTERA_S1","DIF_RECUPERACION_BROKER_S1","COMMISSION_CAD","COMMISSION_CAD_ACTUARIAL","COMMISSION_CAD_ACTUARIAL_S1","COMMISSION_CAD_ACTUARIAL_S2","COMMISSION_CAD_ACCOUNTING","BROKER_COMMISSION_VARIANCE","CAD_COMMISSION_VARIANCE","NWP_RECOVERY","BROKER_COMMISSION_RECOVERY","BROKER_COMMISSION_RECOVERY_S1","BROKER_COMMISSION_RECOVERY_S2","APROPIACION_AHORRO","COMMISSION_RECOVERY","OTHER_COMMISSIONS","OTHER_ACQUISITION_EXPENSES","TOTAL_ACQUISITION_COST_ACTUARIAL","TOTAL_ACQUISITION_COST_ACTUARIAL_S1","TOTAL_ACQUISITION_COST_ACTUARIAL_S2","TOTAL_ACQUISITION_COST_ACCOUNTING","TOTAL_ACQUISITION_COST_ACCOUNTING_S1","TOTAL_ACQUISITION_COST_ACCOUNTING_S2","TOTAL_ACQUISITION_COST","ACQUISITION_COST","RRC_INTEREST_EARNED","SAVINGS_INVESTMENT_INCOME","CLIENT_INTEREST_PAID","SDP_INVESTMENT_INCOME","SPREAD","FINANCIAL_INTERMEDIATION","CONTRIBUTION_MARGIN_ACTUARIAL","CONTRIBUTION_MARGIN_ACTUARIAL_S1","CONTRIBUTION_MARGIN_ACTUARIAL_S2","CONTRIBUTION_MARGIN_ACCOUNTING","CONTRIBUTION_MARGIN_ACCOUNTING_S1","CONTRIBUTION_MARGIN_ACCOUNTING_S2","CONTRIBUTION_MARGIN","ADMIN_EXPENSE_8_NEP","ADMIN_FEE_CLIENT","ADMIN_FEE","OTHER_INCOME","ADMIN_EXPENSE","OTHER_UNDERWRITING_EXPENSES","INVESTMENT_INCOME","BOP_ACTUARIAL","BOP_ACTUARIAL_S1","BOP_ACTUARIAL_S2","BOP_ACCOUNTING","BOP_ACCOUNTING_S1","BOP_ACCOUNTING_S2","BOP","CANCELLATION_COUNT","SINIESTROS_INCURRIDOS","CLAIM_PENDING","CLAIM_PAID","CUOTA","ANNUALIZED_PREMIUM","COMMISSION_1","COMMISSION_2","RRC_RELEASE"];
+const FLOW=["DIF_RECUPERACION_CARTERA_S1","DIF_RECUPERACION_CARTERA_S2","DIF_COMISION_BROKER_CONTABLE_ACTUARIAL_S1","DIF_COMISION_BROKER_CONTABLE_ACTUARIAL_S2","DIF_COMISION_CAD_CONTABLE_ACTUARIAL_S1","DIF_COMISION_CAD_CONTABLE_ACTUARIAL_S2","DIF_RECUP_S2_S1_POR_AHORRO_DEVENGADO","DIF_RECUP_S2_S1_POR_PRIMA_DEVENGADA","DIF_RECUPERACION_BROKER_S2_S1","DIF_BOP_ACTUARIAL_S2_S1","DIF_BOP_ACCOUNTING_S2_S1","GWP","NWP","NEP","SAVINGS","INTEREST","TAX","NET_SAVINGS","SAVINGS_RELEASE","COMMISSION_BROKER","COMMISSION_TOTAL","COMMISSION_BROKER_ACTUARIAL","COMMISSION_BROKER_ACTUARIAL_S1","COMMISSION_BROKER_ACTUARIAL_S2","COMMISSION_BROKER_ACCOUNTING","RECUPERACION_BROKER_CARTERA_S1","DIF_RECUPERACION_BROKER_S1","COMMISSION_CAD","COMMISSION_CAD_ACTUARIAL","COMMISSION_CAD_ACTUARIAL_S1","COMMISSION_CAD_ACTUARIAL_S2","COMMISSION_CAD_ACCOUNTING","BROKER_COMMISSION_VARIANCE","CAD_COMMISSION_VARIANCE","NWP_RECOVERY","BROKER_COMMISSION_RECOVERY","BROKER_COMMISSION_RECOVERY_S1","BROKER_COMMISSION_RECOVERY_S2","APROPIACION_AHORRO","COMMISSION_RECOVERY","OTHER_COMMISSIONS","OTHER_ACQUISITION_EXPENSES","TOTAL_ACQUISITION_COST_ACTUARIAL","TOTAL_ACQUISITION_COST_ACTUARIAL_S1","TOTAL_ACQUISITION_COST_ACTUARIAL_S2","TOTAL_ACQUISITION_COST_ACCOUNTING","TOTAL_ACQUISITION_COST_ACCOUNTING_S1","TOTAL_ACQUISITION_COST_ACCOUNTING_S2","TOTAL_ACQUISITION_COST","ACQUISITION_COST","RRC_INTEREST_EARNED","SAVINGS_INVESTMENT_INCOME","CLIENT_INTEREST_PAID","SDP_INVESTMENT_INCOME","SPREAD","FINANCIAL_INTERMEDIATION","CONTRIBUTION_MARGIN_ACTUARIAL","CONTRIBUTION_MARGIN_ACTUARIAL_S1","CONTRIBUTION_MARGIN_ACTUARIAL_S2","CONTRIBUTION_MARGIN_ACCOUNTING","CONTRIBUTION_MARGIN_ACCOUNTING_S1","CONTRIBUTION_MARGIN_ACCOUNTING_S2","CONTRIBUTION_MARGIN","ADMIN_EXPENSE_8_NEP","ADMIN_FEE_CLIENT","ADMIN_FEE","OTHER_INCOME","ADMIN_EXPENSE","OTHER_UNDERWRITING_EXPENSES","INVESTMENT_INCOME","BOP_ACTUARIAL","BOP_ACTUARIAL_S1","BOP_ACTUARIAL_S2","BOP_ACCOUNTING","BOP_ACCOUNTING_S1","BOP_ACCOUNTING_S2","BOP","CANCELLATION_COUNT","SINIESTROS_INCURRIDOS","CLAIM_PENDING","CLAIM_PAID","CUOTA","ANNUALIZED_PREMIUM","COMMISSION_1","COMMISSION_2","RRC_RELEASE"];
 // Pestaña "Diferencia con contabilidad y cartera": comparativos fuera del PyG principal.
 const DIFF_ROWS=[
   {section:'Comisión Broker · actuarial vs contabilidad'},
-  {label:'(-) Comisión Broker · Actuarial · Escenario 2',key:'COMMISSION_BROKER_ACTUARIAL_S2'},
+  {label:'(-) Comisión Broker · Actuarial',scenarioBase:'COMMISSION_BROKER_ACTUARIAL'},
   {label:'(-) Comisión Broker · Contable (BDD comisiones)',key:'COMMISSION_BROKER_ACCOUNTING'},
-  {label:'Diferencia · contable menos actuarial',key:'DIF_COMISION_BROKER_CONTABLE_ACTUARIAL',cls:'emph'},
+  {label:'Diferencia · contable menos actuarial',scenarioBase:'DIF_COMISION_BROKER_CONTABLE_ACTUARIAL',cls:'emph'},
   {section:'Comisión CAD · actuarial vs contabilidad'},
-  {label:'(-) Comisión CAD · Actuarial · Escenario 2',key:'COMMISSION_CAD_ACTUARIAL_S2'},
+  {label:'(-) Comisión CAD · Actuarial',scenarioBase:'COMMISSION_CAD_ACTUARIAL'},
   {label:'(-) Comisión CAD · Contable (BDD comisiones)',key:'COMMISSION_CAD_ACCOUNTING'},
-  {label:'Diferencia · contable menos actuarial',key:'DIF_COMISION_CAD_CONTABLE_ACTUARIAL',cls:'emph'},
+  {label:'Diferencia · contable menos actuarial',scenarioBase:'DIF_COMISION_CAD_CONTABLE_ACTUARIAL',cls:'emph'},
   {section:'Recuperación Broker · actuarial vs cartera'},
-  {label:'(+) Recuperación Broker · Actuarial · Escenario 2',key:'BROKER_COMMISSION_RECOVERY_S2'},
+  {label:'(+) Recuperación Broker · Actuarial',scenarioBase:'BROKER_COMMISSION_RECOVERY'},
   {label:'(+) Recuperación Broker · Cartera (provisiones)',key:'RECUPERACION_BROKER_CARTERA_S1'},
-  {label:'Diferencia · cartera menos Escenario 2',key:'DIF_RECUPERACION_CARTERA_S2',cls:'emph'},
-  {section:'Recuperación Broker · Escenario 2 vs Escenario 1'},
-  {label:'(+) Escenario 1 · comisión completa del año',key:'BROKER_COMMISSION_RECOVERY_S1'},
-  {label:'(+) Escenario 2 · solo sobre prima y ahorro no devengados',key:'BROKER_COMMISSION_RECOVERY_S2'},
-  {label:'Diferencia · S2 menos S1',key:'DIF_RECUPERACION_BROKER_S2_S1',cls:'emph'},
-  {label:'de la cual: comisión de la prima ya devengada al cancelar',key:'DIF_RECUP_S2_S1_POR_PRIMA_DEVENGADA',cls:'info-row'},
-  {label:'de la cual: comisión del ahorro ya devengado al cancelar',key:'DIF_RECUP_S2_S1_POR_AHORRO_DEVENGADO',cls:'info-row'},
-  {section:'BOP · Escenario 2 vs Escenario 1'},
-  {label:'BOP Actuarial · Escenario 1',key:'BOP_ACTUARIAL_S1'},
-  {label:'BOP Actuarial · Escenario 2',key:'BOP_ACTUARIAL_S2'},
-  {label:'Diferencia BOP Actuarial · S2 menos S1',key:'DIF_BOP_ACTUARIAL_S2_S1',cls:'emph'},
-  {label:'BOP Contable · Escenario 1',key:'BOP_ACCOUNTING_S1'},
-  {label:'BOP Contable · Escenario 2',key:'BOP_ACCOUNTING_S2'},
-  {label:'Diferencia BOP Contable · S2 menos S1',key:'DIF_BOP_ACCOUNTING_S2_S1',cls:'emph'}
+  {label:'Diferencia · cartera menos actuarial',scenarioBase:'DIF_RECUPERACION_CARTERA',cls:'emph'},
+  {section:'Recuperación Broker · Escenario 2 vs Escenario 1',onlyScenario:'S2'},
+  {label:'(+) Escenario 1 · comisión completa del año',key:'BROKER_COMMISSION_RECOVERY_S1',onlyScenario:'S2'},
+  {label:'(+) Escenario 2 · solo sobre prima y ahorro no devengados',key:'BROKER_COMMISSION_RECOVERY_S2',onlyScenario:'S2'},
+  {label:'Diferencia · S2 menos S1',key:'DIF_RECUPERACION_BROKER_S2_S1',cls:'emph',onlyScenario:'S2'},
+  {label:'de la cual: comisión de la prima ya devengada al cancelar',key:'DIF_RECUP_S2_S1_POR_PRIMA_DEVENGADA',cls:'info-row',onlyScenario:'S2'},
+  {label:'de la cual: comisión del ahorro ya devengado al cancelar',key:'DIF_RECUP_S2_S1_POR_AHORRO_DEVENGADO',cls:'info-row',onlyScenario:'S2'},
+  {section:'BOP · Escenario 2 vs Escenario 1',onlyScenario:'S2'},
+  {label:'BOP Actuarial · Escenario 1',key:'BOP_ACTUARIAL_S1',onlyScenario:'S2'},
+  {label:'BOP Actuarial · Escenario 2',key:'BOP_ACTUARIAL_S2',onlyScenario:'S2'},
+  {label:'Diferencia BOP Actuarial · S2 menos S1',key:'DIF_BOP_ACTUARIAL_S2_S1',cls:'emph',onlyScenario:'S2'},
+  {label:'BOP Contable · Escenario 1',key:'BOP_ACCOUNTING_S1',onlyScenario:'S2'},
+  {label:'BOP Contable · Escenario 2',key:'BOP_ACCOUNTING_S2',onlyScenario:'S2'},
+  {label:'Diferencia BOP Contable · S2 menos S1',key:'DIF_BOP_ACCOUNTING_S2_S1',cls:'emph',onlyScenario:'S2'}
 ];
 const STOCK=["RRC_CONSTITUTION","TOTAL_SAVINGS_BALANCE"];
 const FIN_ROWS=[
@@ -311,13 +311,9 @@ const FIN_ROWS=[
 
   {section:'Costos de adquisición'},
   {label:'(-) Comisión Broker · Actuarial',scenarioBase:'COMMISSION_BROKER_ACTUARIAL'},
-  {label:'Comisión Broker · Contable (comparativo)',key:'COMMISSION_BROKER_ACCOUNTING',cls:'compare',onlyScenario:'S1'},
   {label:'(-) Comisión CAD · Actuarial',scenarioBase:'COMMISSION_CAD_ACTUARIAL'},
-  {label:'Comisión CAD · Contable (comparativo)',key:'COMMISSION_CAD_ACCOUNTING',cls:'compare',onlyScenario:'S1'},
   {label:'(-) Otras comisiones',key:'OTHER_COMMISSIONS'},
   {label:'(+) Comisión Broker recuperada',scenarioBase:'BROKER_COMMISSION_RECOVERY',cls:'positive'},
-  {label:'(+) Recuperación Broker cartera · comparable S1',key:'RECUPERACION_BROKER_CARTERA_S1',cls:'compare',onlyScenario:'S1'},
-  {label:'Diferencia recuperación · cartera menos actuarial',key:'DIF_RECUPERACION_BROKER_S1',cls:'compare',onlyScenario:'S1'},
   {label:'(+) Apropiación de ahorro',key:'APROPIACION_AHORRO',cls:'positive'},
   {label:'Total costos de adquisición · Actuarial',scenarioBase:'TOTAL_ACQUISITION_COST_ACTUARIAL',cls:'total-adq'},
   {label:'Total costos de adquisición · Contable',scenarioBase:'TOTAL_ACQUISITION_COST_ACCOUNTING',cls:'total-adq-contable'},
@@ -365,9 +361,10 @@ function renderScenarioState(){
     ?'Escenario 2 · La recuperación Broker se calcula solo sobre la prima y el ahorro que faltaban por devengar al cancelar: si el cliente se retira a un mes del aniversario, se recupera 1/12 de la comisión del año (tasa de prima × prima anual + tasa de ahorro × ahorro anual; 100% año 1, 50% año 2). El resto del PyG no cambia. Ver la pestaña «Diferencia con contabilidad y cartera».'
     :'Escenario 1 · Recuperación Broker con la regla actual sobre la base anualizada inicial. Broker actuarial y CAD actuarial se mantienen.';
   $('ratioScenarioTag').textContent=s2?'ESCENARIO 2':'ESCENARIO 1';
-  // La pestaña de diferencias pertenece al Escenario 2; el Escenario 1 conserva su PyG original.
-  document.querySelector('.tab-btn[data-tab="DIFF"]').classList.toggle('hidden',!s2);
-  if(!s2&&state.activeTab==='DIFF')activateTab('YTD_ANNUAL');
+  $('diffTitle').textContent='Diferencia con contabilidad y cartera · '+scenarioName();
+  $('diffSubtitle').textContent=s2
+    ?'Comisiones actuariales frente a contabilidad, recuperación del Escenario 2 frente a cartera y Escenario 2 frente a Escenario 1, por año al corte seleccionado.'
+    :'Comisiones actuariales frente a contabilidad y recuperación del Escenario 1 frente a cartera, por año al corte seleccionado.';
 }
 
 const tuple=r=>JSON.stringify([clean(r.BRANCH),clean(r.POLICY_NUMBER),clean(r.PRODUCT)]);
@@ -414,9 +411,11 @@ function normalizeRow(r){
   o.DIF_RECUPERACION_BROKER_S2_S1=o.BROKER_COMMISSION_RECOVERY_S2-o.BROKER_COMMISSION_RECOVERY_S1;
   o.DIF_BOP_ACTUARIAL_S2_S1=o.BOP_ACTUARIAL_S2-o.BOP_ACTUARIAL_S1;
   o.DIF_BOP_ACCOUNTING_S2_S1=o.BOP_ACCOUNTING_S2-o.BOP_ACCOUNTING_S1;
-  o.DIF_COMISION_BROKER_CONTABLE_ACTUARIAL=o.COMMISSION_BROKER_ACCOUNTING-o.COMMISSION_BROKER_ACTUARIAL_S2;
-  o.DIF_COMISION_CAD_CONTABLE_ACTUARIAL=o.COMMISSION_CAD_ACCOUNTING-o.COMMISSION_CAD_ACTUARIAL_S2;
-  o.DIF_RECUPERACION_CARTERA_S2=o.RECUPERACION_BROKER_CARTERA_S1-o.BROKER_COMMISSION_RECOVERY_S2;
+  for(const sc of ['S1','S2']){
+    o['DIF_COMISION_BROKER_CONTABLE_ACTUARIAL_'+sc]=o.COMMISSION_BROKER_ACCOUNTING-o['COMMISSION_BROKER_ACTUARIAL_'+sc];
+    o['DIF_COMISION_CAD_CONTABLE_ACTUARIAL_'+sc]=o.COMMISSION_CAD_ACCOUNTING-o['COMMISSION_CAD_ACTUARIAL_'+sc];
+    o['DIF_RECUPERACION_CARTERA_'+sc]=o.RECUPERACION_BROKER_CARTERA_S1-o['BROKER_COMMISSION_RECOVERY_'+sc];
+  }
   // Desglose S2 − S1 exportado por el R V9.14; con un Excel anterior se muestra —.
   if(!('DIF_RECUP_S2_S1_POR_AHORRO_DEVENGADO' in r)){o.DIF_RECUP_S2_S1_POR_AHORRO_DEVENGADO=NaN;o.DIF_RECUP_S2_S1_POR_PRIMA_DEVENGADA=NaN;}
   if(!('COMMISSION_1' in r)&&'COMMISSION_60' in r)o.COMMISSION_1=Number(r.COMMISSION_60);
@@ -654,7 +653,7 @@ function renderDiffTable(summary){
     summary.map(s=>'<th>'+s.year+' YTD '+MONTHS_S[s.cutoff-1]+'</th>').join('')+
     '<th class="total-col">TOTAL</th></tr></thead><tbody>';
   h+=rowsHtml(cols,c=>c.values,DIFF_ROWS).replace(/<td class="num">([^<]*)<\/td><\/tr>/g,'<td class="num total-col">$1</td></tr>');
-  return h+'</tbody></table><div class="table-foot">Solo Escenario 2. Comparativos informativos: no se suman al PyG. Comisiones en negativo (costo): una diferencia positiva significa que contabilidad registra menos costo que el cálculo actuarial. Cartera = valor del Excel de provisiones en el mes de cancelación, comparado con la recuperación del Escenario 2. Escenario 1 recupera la comisión completa del año (100% año 1, 50% año 2) sobre prima y ahorro. Escenario 2 recupera solo la comisión de la prima y del ahorro anuales que faltaban por devengar el día de la cancelación (si el cliente se retira a un mes del aniversario, 1/12 de la comisión del año × factor). La diferencia de BOP entre escenarios es igual a la diferencia de recuperación.</div>';
+  return h+'</tbody></table><div class="table-foot">'+escapeHtml(scenarioName())+'. Comparativos informativos: no se suman al PyG. Comisiones en negativo (costo): una diferencia positiva significa que contabilidad registra menos costo que el cálculo actuarial. Cartera = valor del Excel de provisiones en el mes de cancelación, comparado con la recuperación actuarial del escenario seleccionado.'+(state.commissionScenario==='S2'?' Escenario 1 recupera la comisión completa del año (100% año 1, 50% año 2) sobre prima y ahorro. Escenario 2 recupera solo la comisión de la prima y del ahorro anuales que faltaban por devengar el día de la cancelación (si el cliente se retira a un mes del aniversario, 1/12 de la comisión del año × factor). La diferencia de BOP entre escenarios es igual a la diferencia de recuperación.':' Escenario 1 recupera la comisión completa del año: 100% año 1, 50% año 2.')+'</div>';
 }
 function renderMtdTable(monthly){if(!monthly.length)return'<div class="chart-empty">No hay datos para los filtros seleccionados.</div>';let h='<table class="finance-table"><thead><tr><th>Concepto</th>'+monthly.map(m=>`<th>${MONTHS_S[m.month-1]} ${m.year}</th>`).join('')+'</tr></thead><tbody>';h+=rowsHtml(monthly,m=>m.values);h+=`</tbody></table><div class="table-foot">MTD: cada columna corresponde únicamente al movimiento de ese mes.</div>`;return h}
 function renderYtdMonthlyTable(data){if(!data.length)return'<div class="chart-empty">No hay datos para los años seleccionados.</div>';const groups=[];for(const y of uniq(data.map(d=>d.year)).sort((a,b)=>a-b)){groups.push({year:y,items:data.filter(d=>d.year===y)})}let h='<table class="finance-table"><thead><tr><th rowspan="2">Concepto</th>'+groups.map(g=>`<th class="group-head" colspan="${g.items.length}">${g.year}</th>`).join('')+'</tr><tr>'+groups.flatMap(g=>g.items.map(d=>`<th class="month-head">${MONTHS_S[d.month-1]} YTD</th>`)).join('')+'</tr></thead><tbody>';const cols=groups.flatMap(g=>g.items);h+=rowsHtml(cols,c=>c.values);h+=`</tbody></table><div class="table-foot">Cada columna acumula desde enero hasta el mes indicado dentro de su año. Usa los chips de año para reducir el ancho.</div>`;return h}
@@ -1048,7 +1047,8 @@ const SUMMARY_KEYS=['GWP','NWP','NEP','SAVINGS','INTEREST','TAX','NET_SAVINGS',
  'RECUPERACION_BROKER_CARTERA_S1','DIF_RECUPERACION_BROKER_S1','COMMISSION_1','COMMISSION_2','COMMISSION_BROKER_ACTUARIAL_S1','COMMISSION_BROKER_ACTUARIAL_S2','COMMISSION_BROKER_ACCOUNTING','COMMISSION_CAD_ACTUARIAL_S1','COMMISSION_CAD_ACTUARIAL_S2','COMMISSION_CAD_ACCOUNTING','OTHER_COMMISSIONS','BROKER_COMMISSION_RECOVERY_S1','BROKER_COMMISSION_RECOVERY_S2','APROPIACION_AHORRO','TOTAL_ACQUISITION_COST_ACTUARIAL_S1','TOTAL_ACQUISITION_COST_ACTUARIAL_S2','TOTAL_ACQUISITION_COST_ACCOUNTING_S1','TOTAL_ACQUISITION_COST_ACCOUNTING_S2',
  'RRC_INTEREST_EARNED','SAVINGS_INVESTMENT_INCOME','CLIENT_INTEREST_PAID','SDP_INVESTMENT_INCOME','SPREAD','CONTRIBUTION_MARGIN_ACTUARIAL_S1','CONTRIBUTION_MARGIN_ACTUARIAL_S2','CONTRIBUTION_MARGIN_ACCOUNTING_S1','CONTRIBUTION_MARGIN_ACCOUNTING_S2','ADMIN_EXPENSE_8_NEP','ADMIN_FEE_CLIENT','OTHER_INCOME','BOP_ACTUARIAL_S1','BOP_ACTUARIAL_S2','BOP_ACCOUNTING_S1','BOP_ACCOUNTING_S2',
  'DIF_RECUPERACION_BROKER_S2_S1','DIF_RECUP_S2_S1_POR_PRIMA_DEVENGADA','DIF_RECUP_S2_S1_POR_AHORRO_DEVENGADO','DIF_BOP_ACTUARIAL_S2_S1','DIF_BOP_ACCOUNTING_S2_S1',
- 'DIF_COMISION_BROKER_CONTABLE_ACTUARIAL','DIF_COMISION_CAD_CONTABLE_ACTUARIAL','DIF_RECUPERACION_CARTERA_S2',
+ 'DIF_COMISION_BROKER_CONTABLE_ACTUARIAL_S1','DIF_COMISION_CAD_CONTABLE_ACTUARIAL_S1','DIF_RECUPERACION_CARTERA_S1',
+ 'DIF_COMISION_BROKER_CONTABLE_ACTUARIAL_S2','DIF_COMISION_CAD_CONTABLE_ACTUARIAL_S2','DIF_RECUPERACION_CARTERA_S2',
  'RRC_CONSTITUTION','RRC_RELEASE'];
 function buildSummary(rows){
   const annual=$('summaryMode').value==='ANNUAL',groups=new Map();
