@@ -1452,7 +1452,10 @@ siniestros_raw <- withCallingHandlers(
     }
   }
 )
-if (ncol(siniestros_raw) != 31L) stop("Siniestros: se esperaban 31 columnas.")
+# Noviembre 2026: el archivo trae 33 columnas (antes 31). Las 12 que usa el modelo
+# siguen presentes; las demas no se leen. Se aceptan ambos formatos.
+if (!ncol(siniestros_raw) %in% c(31L, 33L))
+  stop("Siniestros: se esperaban 31 o 33 columnas y llegaron ", ncol(siniestros_raw), ".")
 require_columns(siniestros_raw, claim_cols, "Siniestros")
 # Se elimina num_reclamo al seleccionar. No participa en ninguna operacion.
 SINIESTROS_DETALLE <- siniestros_raw %>% select(all_of(claim_cols)) %>%
