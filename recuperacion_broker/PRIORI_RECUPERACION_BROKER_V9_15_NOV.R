@@ -67,6 +67,8 @@ missing_packages <- packages[!vapply(packages, requireNamespace, logical(1), qui
 if (length(missing_packages)) install.packages(missing_packages)
 if (utils::packageVersion("dplyr") < "1.1.1") stop("Actualizar dplyr (>=1.1.1) para validar relaciones de cruce.")
 invisible(lapply(setdiff(packages, "data.table"), library, character.only = TRUE))
+# Si Windows borro la carpeta temporal de esta sesion de R, se vuelve a crear.
+invisible(tempdir(check = TRUE))
 
 CUTOFF_DATE <- as.Date("2026-11-30")
 REPORT_START_DATE <- as.Date("2022-01-01")
@@ -4199,7 +4201,7 @@ if (any(abs(CONTROL_SALDO_AHORRO$DIFERENCIA_CUADRE) > 0.05))
 # Cruce al corte contra el Saldo Vigente del operativo (mismo archivo de flujos).
 leer_saldo_operativo <- function(path) {
   if (!file.exists(path)) return(NULL)
-  tf <- tempfile(fileext = ".xlsx"); on.exit(unlink(tf), add = TRUE)
+  tf <- tempfile(fileext = ".xlsx", tmpdir = tempdir(check = TRUE)); on.exit(unlink(tf), add = TRUE)
   if (!file.copy(path, tf)) return(NULL)
   for (sk in 0:8) {
     x <- tryCatch(suppressMessages(readxl::read_excel(tf, skip = sk, .name_repair = "unique")),
@@ -4864,7 +4866,7 @@ leer_fechas_nacimiento <- function(path) {
     warning("Flujos: no existe el archivo de fechas de nacimiento: ", path, call. = FALSE)
     return(vacio)
   }
-  tmp <- tempfile(fileext = ".xlsx"); on.exit(unlink(tmp), add = TRUE)
+  tmp <- tempfile(fileext = ".xlsx", tmpdir = tempdir(check = TRUE)); on.exit(unlink(tmp), add = TRUE)
   if (!isTRUE(file.copy(path, tmp)))
     stop("Flujos: no se pudo copiar ", basename(path), ". Cerrar el Excel y reintentar.")
   hojas <- readxl::excel_sheets(tmp)
@@ -5060,7 +5062,7 @@ if (!nrow(FLUJOS_BASE_PROYECCION)) {
 SIMULACIONES_SOLO_PRIORI <- TRUE  # el archivo de vigentes puede traer otros productos
 SIMULACIONES_BASE_TOTAL <- NULL
 if (identical(FLUJOS_FUENTE_ESCENARIOS, "SIMULACIONES")) {
-  tmp_vig <- tempfile(fileext = ".xlsx")
+  tmp_vig <- tempfile(fileext = ".xlsx", tmpdir = tempdir(check = TRUE))
   if (!file.exists(ARCHIVO_VIGENTES_SIMULACION) || !isTRUE(file.copy(ARCHIVO_VIGENTES_SIMULACION, tmp_vig)))
     stop("Simulaciones: no se pudo leer ", ARCHIVO_VIGENTES_SIMULACION)
   VIG_BASE <- suppressMessages(readxl::read_excel(tmp_vig, sheet = readxl::excel_sheets(tmp_vig)[1L],
@@ -5337,7 +5339,7 @@ simular_escenario <- function(base, escenario) {
 # a la fecha de valoracion implicita del propio libro. Las filas quedan marcadas.
 # ---------------------------------------------------------------------
 leer_escenarios_excel <- function(path, hoja) {
-  tmp <- tempfile(fileext = ".xlsx"); on.exit(unlink(tmp), add = TRUE)
+  tmp <- tempfile(fileext = ".xlsx", tmpdir = tempdir(check = TRUE)); on.exit(unlink(tmp), add = TRUE)
   if (!file.exists(path) || !isTRUE(file.copy(path, tmp)))
     stop("Flujos: no se pudo leer ", path, ". Cerrar el Excel o revisar la ruta.")
   if (!hoja %in% readxl::excel_sheets(tmp)) stop("Flujos: no existe la hoja ", hoja, " en ", basename(path))
